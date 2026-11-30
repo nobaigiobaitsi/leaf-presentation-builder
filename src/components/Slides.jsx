@@ -20,10 +20,11 @@ function Cover({ project }) {
 export function Slide({ page, project, number }) {
   const m = project.presentation,
     p = page.property;
+  const isPhotoPage = page.type === 'photos';
   const title =
     page.type === 'comparison'
       ? 'Στοιχεία & τιμολόγηση'
-      : page.type === 'photos'
+      : isPhotoPage
         ? p.isRender
           ? 'Ενδεικτικές 3D απεικονίσεις'
           : 'Οι χώροι του ακινήτου'
@@ -33,7 +34,7 @@ export function Slide({ page, project, number }) {
       ? 'ΣΥΓΚΡΙΤΙΚΗ ΕΙΚΟΝΑ'
       : `ΑΚΙΝΗΤΟ ${n(page.index)} · ${p?.area || ''}`;
   return (
-    <article className={`slide ${['cover', 'closing'].includes(page.type) ? 'dark-slide' : ''}`}>
+    <article className={`slide ${isPhotoPage ? 'photo-slide' : ['cover', 'closing'].includes(page.type) ? 'dark-slide' : ''}`}>
       {page.type === 'cover' ? (
         <Cover project={project} />
       ) : page.type === 'closing' ? (
@@ -52,7 +53,7 @@ export function Slide({ page, project, number }) {
         <>
           <header className="slide-header">
             <div className="eyebrow">{kicker}</div>
-            <h2>{title}</h2>
+            {(!isPhotoPage || page.photoPage === 1) && <h2>{title}</h2>}
           </header>
           {page.type === 'comparison' && (
             <table className="comparison">
@@ -118,19 +119,26 @@ export function Slide({ page, project, number }) {
               {p.note && <div className="property-note">{p.note}</div>}
             </>
           )}
-          {page.type === 'photos' && (
+          {isPhotoPage && (
             <div className={`gallery count-${page.photos.length}`}>
-              {page.photos.map(ph => (
-                <figure key={ph.id}>
-                  <div className="photo-container">
-                    <img src={ph.src} alt={ph.caption || p.title} />
-                  </div>
-                  <figcaption>
-                    {ph.caption}
-                    {p.isRender && !ph.caption.includes('3D') ? ' · 3D απεικόνιση' : ''}
-                  </figcaption>
-                </figure>
-              ))}
+              {page.photos.map(ph => {
+                const caption = p.isRender && !ph.caption.includes('3D')
+                  ? [ph.caption, '3D απεικόνιση'].filter(Boolean).join(' · ')
+                  : ph.caption;
+                return (
+                  <figure key={ph.id}>
+                    <img
+                      src={ph.src}
+                      alt={ph.caption || p.title}
+                      onLoad={e => {
+                        const img = e.currentTarget;
+                        img.style.setProperty('--photo-ratio', img.naturalWidth / img.naturalHeight);
+                      }}
+                    />
+                    {caption && <figcaption>{caption}</figcaption>}
+                  </figure>
+                );
+              })}
             </div>
           )}
           <footer className="slide-footer">

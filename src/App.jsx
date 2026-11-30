@@ -565,9 +565,8 @@ export default function App() {
                   ) : (
                     <div className="photos-editor">
                       <p className="hint">
-                        Εικόνες JPG, PNG ή WebP, με έως 3 φωτογραφίες ανά σελίδα. Οι επιπλέον
-                        φωτογραφίες δημιουργούν αυτόματα νέες σελίδες με τις λεζάντες τους.
-                        Η εφαρμογή διατηρεί ολόκληρο το κάδρο χωρίς παραμόρφωση.
+                        Εικόνες JPG, PNG ή WebP. Στα «Στοιχεία παρουσίασης» επιλέγεις πόσες
+                        φωτογραφίες εμφανίζονται ανά διαφάνεια.
                       </p>
                       {property.photos.map((ph, i) => (
                         <div className="photo-edit" key={ph.id}>
@@ -736,6 +735,18 @@ export default function App() {
                   />
                   <div className="form-divider" />
                   <h3>Ενότητες παρουσίασης</h3>
+                  <label className="field">
+                    <span id="photos-per-page-label">Φωτογραφίες ανά διαφάνεια</span>
+                    <select
+                      aria-labelledby="photos-per-page-label"
+                      value={presentation.photosPerPage}
+                      onChange={e => meta('photosPerPage', Number(e.target.value))}
+                    >
+                      <option value="1">1 · Μεγάλη φωτογραφία</option>
+                      <option value="2">2 · Δίπλα δίπλα</option>
+                      <option value="3">3 · Συνοπτική προβολή</option>
+                    </select>
+                  </label>
                   {[
                     ['comparison', 'Συγκριτικός πίνακας'],
                     ['closing', 'Σελίδα επικοινωνίας']

@@ -1,5 +1,6 @@
 export const MAX_PROPERTIES = 40;
-export const PHOTOS_PER_PAGE = 3;
+const DEFAULT_PHOTOS_PER_PAGE = 1;
+const photosPerPage = value => value === 2 || value === 3 ? value : DEFAULT_PHOTOS_PER_PAGE;
 export const MAX_FILE_BYTES = 60 * 1024 * 1024;
 const DEFAULT_COVER_HEADING = 'ΕΠΙΛΕΓΜΕΝΑ ΑΚΙΝΗΤΑ · ΠΑΡΟΥΣΙΑΣΗ ΓΙΑ ΑΓΟΡΑΣΤΗ';
 export const uid = () =>
@@ -55,6 +56,7 @@ export function validateProject(raw, { portable = false } = {}) {
   presentation.coverHeading = string(p.coverHeading ?? DEFAULT_COVER_HEADING, 90);
   presentation.coverSummary = p.coverSummary == null ? null : string(p.coverSummary, 100);
   presentation.coverBrand = p.coverBrand == null ? null : string(p.coverBrand, 65);
+  presentation.photosPerPage = photosPerPage(p.photosPerPage);
   for (const k of ['comparison', 'closing']) presentation[k] = p[k] !== false;
   const properties = raw.properties.map((p, i) => {
     if (!p || typeof p !== 'object') throw Error('Μη έγκυρο ακίνητο.');
@@ -134,20 +136,21 @@ export function automaticCoverSummary(properties) {
 }
 export function buildPages(project) {
   const ps = project.properties.filter(p => p.included);
+  const perPage = photosPerPage(project.presentation.photosPerPage);
   const pages = [{ type: 'cover' }];
   if (project.presentation.comparison)
     for (let i = 0; i < ps.length; i += 8)
       pages.push({ type: 'comparison', items: ps.slice(i, i + 8), offset: i });
   ps.forEach((p, i) => {
     pages.push({ type: 'property', property: p, index: i });
-    for (let offset = 0; offset < p.photos.length; offset += PHOTOS_PER_PAGE)
+    for (let offset = 0; offset < p.photos.length; offset += perPage)
       pages.push({
         type: 'photos',
         property: p,
         index: i,
-        photos: p.photos.slice(offset, offset + PHOTOS_PER_PAGE),
-        photoPage: Math.floor(offset / PHOTOS_PER_PAGE) + 1,
-        photoPageCount: Math.ceil(p.photos.length / PHOTOS_PER_PAGE)
+        photos: p.photos.slice(offset, offset + perPage),
+        photoPage: Math.floor(offset / perPage) + 1,
+        photoPageCount: Math.ceil(p.photos.length / perPage)
       });
   });
   if (project.presentation.closing) pages.push({ type: 'closing' });
@@ -177,6 +180,7 @@ export const createEmptyProject = () => ({
     coverHeading: DEFAULT_COVER_HEADING,
     coverSummary: null,
     coverBrand: null,
+    photosPerPage: DEFAULT_PHOTOS_PER_PAGE,
     comparison: true,
     closing: true
   },
