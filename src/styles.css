@@ -367,10 +367,15 @@ input[type='checkbox'] {
   justify-content: space-between;
   padding: 2px 0;
 }
+.cover-summary-field {
+  display: grid;
+  gap: 8px;
+}
 .logo-control {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
+  gap: 12px;
 }
 .logo-control img {
   width: 100px;
@@ -787,8 +792,18 @@ input[type='checkbox'] {
   padding: 14px;
   background: white;
 }
+.cover-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cover-content .brand-logo {
+  flex: 0 0 auto;
+  margin-bottom: 20px;
+}
 .cover-content > .eyebrow {
-  margin: 20px 0 25px;
+  margin-bottom: 18px;
+  overflow-wrap: anywhere;
   letter-spacing: 1.5px;
 }
 .slide h1 {
@@ -812,15 +827,14 @@ input[type='checkbox'] {
   display: inline-block;
   background: #365b4a;
   padding: 14px 22px;
-  margin-top: 28px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  margin-top: 22px;
   font:
     700 21px Georgia,
     serif;
   border: 1px solid #8a8659;
   border-radius: 4px;
-}
-.price-range span {
-  font-size: 17px;
 }
 .cover-bottom {
   position: absolute;
@@ -829,6 +843,13 @@ input[type='checkbox'] {
   right: 40px;
   font-size: 9px;
   color: #b2c0b7;
+}
+.cover-content .cover-bottom {
+  position: static;
+  margin-top: auto;
+  padding-top: 8px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 .closing-content .brand-logo {
   margin: 10px auto 32px;
@@ -852,50 +873,6 @@ input[type='checkbox'] {
   color: #c4ab77;
   font-size: 13px;
   margin-top: 10px;
-}
-.overview-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 17px 16px;
-  padding-top: 7px;
-}
-.overview-card {
-  background: #f4f3ee;
-  height: 158px;
-  padding: 13px 15px;
-}
-.overview-card .gold {
-  color: #b39150;
-  font:
-    700 14px Georgia,
-    serif;
-}
-.overview-card h3 {
-  font-size: 13px;
-  margin: 9px 0 7px;
-  color: #1d4838;
-}
-.overview-card p {
-  font-size: 10px;
-  color: #758075;
-  line-height: 1.3;
-  height: 26px;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.overview-card strong {
-  font:
-    700 20px Georgia,
-    serif;
-  color: #1d4838;
-  display: block;
-  margin: 5px 0;
-}
-.overview-card small {
-  font-size: 8px;
-  color: #73806f;
-  display: block;
-  line-height: 1.2;
 }
 .comparison {
   width: 100%;
@@ -922,28 +899,13 @@ input[type='checkbox'] {
   background: #f4f3ee;
 }
 .comparison th:first-child {
-  width: 4.5%;
-}
-.comparison th:nth-child(2) {
-  width: 27%;
-}
-.comparison th:nth-child(3) {
-  width: 7%;
-}
-.comparison th:nth-child(4) {
-  width: 7%;
-}
-.comparison th:nth-child(5) {
   width: 6%;
 }
-.comparison th:nth-child(6) {
-  width: 8%;
+.comparison th:nth-child(2) {
+  width: 35%;
 }
-.comparison th:nth-child(7) {
-  width: 8%;
-}
-.comparison th:nth-child(8) {
-  width: 13%;
+.comparison th:last-child {
+  width: 20%;
 }
 .metrics {
   display: grid;

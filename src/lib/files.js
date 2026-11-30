@@ -44,6 +44,7 @@ export async function portableProject(project) {
     return cache.get(src);
   }
   copy.presentation.logo = await embed(copy.presentation.logo);
+  copy.presentation.coverLogo = await embed(copy.presentation.coverLogo);
   await Promise.all(
     copy.properties.flatMap(p =>
       p.photos.map(async ph => {

@@ -1,6 +1,7 @@
 export const MAX_PROPERTIES = 40;
 export const PHOTOS_PER_PAGE = 3;
 export const MAX_FILE_BYTES = 60 * 1024 * 1024;
+const DEFAULT_COVER_HEADING = 'ΕΠΙΛΕΓΜΕΝΑ ΑΚΙΝΗΤΑ · ΠΑΡΟΥΣΙΑΣΗ ΓΙΑ ΑΓΟΡΑΣΤΗ';
 export const uid = () =>
   globalThis.crypto.randomUUID?.() ||
   Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), b =>
@@ -50,7 +51,11 @@ export function validateProject(raw, { portable = false } = {}) {
     return s;
   };
   presentation.logo = source(p.logo);
-  for (const k of ['overview', 'comparison', 'closing']) presentation[k] = p[k] !== false;
+  presentation.coverLogo = p.coverLogo == null ? null : source(p.coverLogo);
+  presentation.coverHeading = string(p.coverHeading ?? DEFAULT_COVER_HEADING, 90);
+  presentation.coverSummary = p.coverSummary == null ? null : string(p.coverSummary, 100);
+  presentation.coverBrand = p.coverBrand == null ? null : string(p.coverBrand, 65);
+  for (const k of ['comparison', 'closing']) presentation[k] = p[k] !== false;
   const properties = raw.properties.map((p, i) => {
     if (!p || typeof p !== 'object') throw Error('Μη έγκυρο ακίνητο.');
     const o = {
@@ -117,12 +122,19 @@ export const money = n =>
         currency: 'EUR',
         maximumFractionDigits: 0
       }).format(n);
+export function automaticCoverSummary(properties) {
+  const included = properties.filter(p => p.included);
+  const prices = included.map(p => p.price).filter(Number.isFinite);
+  if (!prices.length) return '';
+  const sizes = included.map(p => p.sqm).filter(Number.isFinite);
+  const priceRange = `${money(Math.min(...prices))} – ${money(Math.max(...prices))}`;
+  return sizes.length
+    ? `${priceRange} · ${Math.min(...sizes)} – ${Math.max(...sizes)} τ.μ.`
+    : priceRange;
+}
 export function buildPages(project) {
   const ps = project.properties.filter(p => p.included);
-  let pages = [{ type: 'cover' }];
-  if (project.presentation.overview)
-    for (let i = 0; i < ps.length; i += 8)
-      pages.push({ type: 'overview', items: ps.slice(i, i + 8), offset: i });
+  const pages = [{ type: 'cover' }];
   if (project.presentation.comparison)
     for (let i = 0; i < ps.length; i += 8)
       pages.push({ type: 'comparison', items: ps.slice(i, i + 8), offset: i });
@@ -142,7 +154,7 @@ export function buildPages(project) {
   return pages;
 }
 export const pageLabel = p =>
-  ({ cover: 'Εξώφυλλο', overview: 'Επισκόπηση', comparison: 'Σύγκριση', closing: 'Επικοινωνία' })[
+  ({ cover: 'Εξώφυλλο', comparison: 'Σύγκριση', closing: 'Επικοινωνία' })[
     p.type
   ] ||
   `${String(p.index + 1).padStart(2, '0')} · ${p.type === 'photos' ? 'Φωτογραφίες' + (p.photoPageCount > 1 ? ' ' + p.photoPage + '/' + p.photoPageCount : '') : 'Χαρακτηριστικά'}`;
@@ -159,9 +171,12 @@ export const createEmptyProject = () => ({
     brand: 'LEAF Properties & Partners',
     email: 'leafproperties.info@gmail.com',
     phone: '698 586 8836',
-    website: 'leafproperties.net',
+    website: 'leafproperties.gr',
     logo: 'assets/logo.jpg',
-    overview: true,
+    coverLogo: null,
+    coverHeading: DEFAULT_COVER_HEADING,
+    coverSummary: null,
+    coverBrand: null,
     comparison: true,
     closing: true
   },

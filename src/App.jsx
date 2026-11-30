@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  automaticCoverSummary,
   buildPages,
   pageLabel,
   createEmptyProject,
@@ -54,6 +55,33 @@ function Field({
     </label>
   );
 }
+function LogoField({ label, src, onUpload, onRemove, busy }) {
+  return (
+    <div className="field">
+      <span>{label}</span>
+      <div className="logo-control">
+        {src && <img src={src} alt={label} />}
+        <label className="file-button">
+          {src ? 'Αλλαγή λογοτύπου' : 'Προσθήκη λογοτύπου'}
+          <input
+            type="file"
+            aria-label={label}
+            accept="image/png,image/jpeg,image/webp"
+            disabled={busy}
+            onChange={e => {
+              const file = e.target.files[0];
+              if (file) onUpload(file);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        {src && onRemove && (
+          <button className="danger-link" onClick={onRemove}>Αφαίρεση</button>
+        )}
+      </div>
+    </div>
+  );
+}
 function ScaledSlide({ children }) {
   const ref = useRef();
   const [width, setWidth] = useState(600);
@@ -89,6 +117,8 @@ export default function App() {
   const pages = buildPages(project);
   const index = Math.min(pageIndex, pages.length - 1);
   const property = project.properties.find(p => p.id === active);
+  const presentation = project.presentation;
+  const summary = presentation.coverSummary ?? automaticCoverSummary(project.properties);
   useEffect(() => {
     let live = true;
     readDraft()
@@ -247,7 +277,7 @@ export default function App() {
           `Το κείμενο στη σελίδα ${i + 1} είναι πολύ μεγάλο. Συντομεύστε την περιγραφή, τα χαρακτηριστικά ή την υποσημείωση.`
         );
       const h = s.querySelector('.slide-header h2'),
-        content = s.querySelector('.metrics,.gallery,.comparison,.overview-grid');
+        content = s.querySelector('.metrics,.gallery,.comparison');
       if (
         h &&
         content &&
@@ -640,6 +670,25 @@ export default function App() {
                 </>
               ) : (
                 <div className="form-stack">
+                  <h3>Εξώφυλλο</h3>
+                  <LogoField
+                    label="Λογότυπο εξωφύλλου"
+                    src={presentation.coverLogo ?? presentation.logo}
+                    onUpload={file => action(async () => meta('coverLogo', await loadImage(file)))}
+                    onRemove={() => meta('coverLogo', '')}
+                    busy={busy}
+                  />
+                  {presentation.coverLogo != null && (
+                    <button className="text-button" onClick={() => meta('coverLogo', null)}>
+                      Χρήση εταιρικού λογοτύπου
+                    </button>
+                  )}
+                  <Field
+                    label="Επικεφαλίδα πάνω από τον τίτλο"
+                    value={presentation.coverHeading}
+                    maxLength={90}
+                    onChange={v => meta('coverHeading', v)}
+                  />
                   <Field
                     label="Τίτλος παρουσίασης"
                     value={project.presentation.title}
@@ -651,6 +700,34 @@ export default function App() {
                     maxLength={100}
                     onChange={v => meta('subtitle', v)}
                   />
+                  <div className="cover-summary-field">
+                    <Field
+                      label="Κείμενο στο πλαίσιο τιμής και εμβαδού"
+                      value={summary}
+                      maxLength={100}
+                      onChange={v => meta('coverSummary', v)}
+                      placeholder="π.χ. Τιμή κατόπιν επικοινωνίας"
+                    />
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={presentation.coverSummary == null}
+                        onChange={e => meta('coverSummary', e.target.checked ? null : summary)}
+                      />
+                      Αυτόματος υπολογισμός από τα επιλεγμένα ακίνητα
+                    </label>
+                  </div>
+                  <Field
+                    label="Υπογραφή εξωφύλλου"
+                    value={presentation.coverBrand ?? presentation.brand}
+                    maxLength={65}
+                    onChange={v => meta('coverBrand', v)}
+                  />
+                  {presentation.coverBrand != null && (
+                    <button className="text-button" onClick={() => meta('coverBrand', null)}>
+                      Χρήση εταιρικής επωνυμίας
+                    </button>
+                  )}
                   <Field
                     label="Ημερομηνία ή περίοδος"
                     value={project.presentation.date}
@@ -660,7 +737,6 @@ export default function App() {
                   <div className="form-divider" />
                   <h3>Ενότητες παρουσίασης</h3>
                   {[
-                    ['overview', 'Επισκόπηση ακινήτων'],
                     ['comparison', 'Συγκριτικός πίνακας'],
                     ['closing', 'Σελίδα επικοινωνίας']
                   ].map(([k, l]) => (
@@ -675,24 +751,12 @@ export default function App() {
                   ))}
                   <div className="form-divider" />
                   <h3>Ταυτότητα & επικοινωνία</h3>
-                  <div className="logo-control">
-                    {project.presentation.logo && (
-                      <img src={project.presentation.logo} alt="Λογότυπο LEAF" />
-                    )}
-                    <label className="file-button">
-                      Αλλαγή λογοτύπου
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        disabled={busy}
-                        onChange={e => {
-                          const f = e.target.files[0];
-                          if (f) action(async () => meta('logo', await loadImage(f)));
-                          e.target.value = '';
-                        }}
-                      />
-                    </label>
-                  </div>
+                  <LogoField
+                    label="Εταιρικό λογότυπο"
+                    src={presentation.logo}
+                    onUpload={file => action(async () => meta('logo', await loadImage(file)))}
+                    busy={busy}
+                  />
                   {[
                     ['Επωνυμία', 'brand', 65],
                     ['Email', 'email', 90],

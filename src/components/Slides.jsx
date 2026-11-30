@@ -1,51 +1,41 @@
 import React from 'react';
-import { money, buildPages } from '../lib/project.js';
+import { automaticCoverSummary, money, buildPages } from '../lib/project.js';
 const n = i => String(i + 1).padStart(2, '0');
+function Cover({ project }) {
+  const m = project.presentation;
+  const logo = m.coverLogo ?? m.logo;
+  const summary = m.coverSummary ?? automaticCoverSummary(project.properties);
+  const footer = [m.coverBrand ?? m.brand, m.date].filter(Boolean).join(' · ');
+  return (
+    <div className="cover-content">
+      {logo && <img className="brand-logo" src={logo} alt="Λογότυπο εξωφύλλου" />}
+      {m.coverHeading && <div className="eyebrow">{m.coverHeading}</div>}
+      {m.title && <h1>{m.title}</h1>}
+      {m.subtitle && <p className="cover-sub">{m.subtitle}</p>}
+      {summary && <div className="price-range">{summary}</div>}
+      {footer && <div className="cover-bottom">{footer}</div>}
+    </div>
+  );
+}
 export function Slide({ page, project, number }) {
   const m = project.presentation,
     p = page.property;
-  const items = project.properties.filter(p => p.included);
-  const prices = items.map(p => p.price).filter(n => typeof n === 'number');
-  const sizes = items.map(p => p.sqm).filter(n => typeof n === 'number');
   const title =
-    page.type === 'overview'
-      ? 'Η επιλογή με μια ματιά'
-      : page.type === 'comparison'
-        ? 'Στοιχεία & τιμολόγηση'
-        : page.type === 'photos'
-          ? p.isRender
-            ? 'Ενδεικτικές 3D απεικονίσεις'
-            : 'Οι χώροι του ακινήτου'
-          : p?.title;
+    page.type === 'comparison'
+      ? 'Στοιχεία & τιμολόγηση'
+      : page.type === 'photos'
+        ? p.isRender
+          ? 'Ενδεικτικές 3D απεικονίσεις'
+          : 'Οι χώροι του ακινήτου'
+        : p?.title;
   const kicker =
-    page.type === 'overview'
-      ? 'ΕΠΙΛΕΓΜΕΝΑ ΑΚΙΝΗΤΑ'
-      : page.type === 'comparison'
-        ? 'ΣΥΓΚΡΙΤΙΚΗ ΕΙΚΟΝΑ'
-        : `ΑΚΙΝΗΤΟ ${n(page.index)} · ${p?.area || ''}`;
+    page.type === 'comparison'
+      ? 'ΣΥΓΚΡΙΤΙΚΗ ΕΙΚΟΝΑ'
+      : `ΑΚΙΝΗΤΟ ${n(page.index)} · ${p?.area || ''}`;
   return (
     <article className={`slide ${['cover', 'closing'].includes(page.type) ? 'dark-slide' : ''}`}>
       {page.type === 'cover' ? (
-        <div className="cover-content">
-          {m.logo && <img className="brand-logo" src={m.logo} alt="Λογότυπο" />}
-          <div className="eyebrow">ΕΠΙΛΕΓΜΕΝΑ ΑΚΙΝΗΤΑ · ΠΑΡΟΥΣΙΑΣΗ ΓΙΑ ΑΓΟΡΑΣΤΗ</div>
-          <h1>{m.title || 'Επιλεγμένα Ακίνητα'}</h1>
-          <p className="cover-sub">{m.subtitle}</p>
-          {prices.length > 0 && (
-            <div className="price-range">
-              {money(Math.min(...prices))} – {money(Math.max(...prices))}
-              {sizes.length > 0 && (
-                <span>
-                  {' '}
-                  · {Math.min(...sizes)} – {Math.max(...sizes)} τ.μ.
-                </span>
-              )}
-            </div>
-          )}
-          <div className="cover-bottom">
-            {m.brand} · {m.date}
-          </div>
-        </div>
+        <Cover project={project} />
       ) : page.type === 'closing' ? (
         <div className="closing-content">
           {m.logo && <img className="brand-logo" src={m.logo} alt="Λογότυπο" />}
@@ -64,30 +54,13 @@ export function Slide({ page, project, number }) {
             <div className="eyebrow">{kicker}</div>
             <h2>{title}</h2>
           </header>
-          {page.type === 'overview' && (
-            <div className="overview-grid">
-              {page.items.map((p, i) => (
-                <div className="overview-card" key={p.id}>
-                  <b className="gold">{n(page.offset + i)}</b>
-                  <h3>
-                    {p.sqm || '—'} τ.μ. · {p.floor || '—'} όροφος
-                  </h3>
-                  <p>{p.area}</p>
-                  <strong>{money(p.price)}</strong>
-                  <small>{p.isRender ? p.note : `Κατασκευή ${p.year || '—'}`}</small>
-                </div>
-              ))}
-            </div>
-          )}
           {page.type === 'comparison' && (
             <table className="comparison">
               <thead>
                 <tr>
-                  {['#', 'ΠΕΡΙΟΧΗ', 'Τ.Μ.', 'ΟΡ.', 'Υ/Δ', 'ΕΤΟΣ', 'ΚΛΑΣΗ', 'ΤΙΜΗ', '€/Τ.Μ.'].map(
-                    l => (
-                      <th key={l}>{l}</th>
-                    )
-                  )}
+                  {['#', 'ΠΕΡΙΟΧΗ', 'Τ.Μ.', 'ΟΡΟΦΟΣ', 'Υ/Δ', 'ΤΙΜΗ'].map(label => (
+                    <th key={label} scope="col">{label}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -98,10 +71,7 @@ export function Slide({ page, project, number }) {
                     <td>{p.sqm || '—'}</td>
                     <td>{p.floor || '—'}</td>
                     <td>{p.bedrooms || '—'}</td>
-                    <td>{p.year || '—'}</td>
-                    <td>{p.energy || '—'}</td>
                     <td>{money(p.price)}</td>
-                    <td>{p.sqm > 0 && p.price !== '' ? money(p.price / p.sqm) : '—'}</td>
                   </tr>
                 ))}
               </tbody>
