@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   automaticCoverSummary,
   buildPages,
@@ -13,6 +13,8 @@ import {
 } from './lib/project.js';
 import { loadImage, saveFile, openFile, readDraft, writeDraft } from './lib/files.js';
 import { Slide, PrintDeck } from './components/Slides.jsx';
+import { overflows, propertyTextPages } from './lib/slideText.js';
+
 function Field({
   label,
   value,
@@ -114,7 +116,20 @@ export default function App() {
     deckRef = useRef(),
     projectRef = useRef(project);
   projectRef.current = project;
-  const pages = buildPages(project);
+  const [textPages, setTextPages] = useState(() => new Map());
+  const pages = useMemo(() => buildPages(project, textPages), [project, textPages]);
+  useLayoutEffect(() => {
+    const properties = project.properties.filter(property => property.included);
+    const firstSlides = deckRef.current.querySelectorAll('[data-first-property]');
+    const next = new Map();
+    properties.forEach((property, i) => {
+      const parts = textPages.get(property) ?? propertyTextPages(firstSlides[i], property);
+      if (parts) next.set(property, parts);
+    });
+    if (next.size !== textPages.size || [...next.keys()].some(property => !textPages.has(property))) {
+      setTextPages(next);
+    }
+  }, [project.properties, textPages]);
   const index = Math.min(pageIndex, pages.length - 1);
   const property = project.properties.find(p => p.id === active);
   const presentation = project.presentation;
@@ -266,16 +281,9 @@ export default function App() {
     await Promise.all(imgs.map(img => img.decode()));
     const slides = [...deckRef.current.querySelectorAll('.slide')];
     for (const [i, s] of slides.entries()) {
-      const footer = s.querySelector('.slide-footer'),
-        note = s.querySelector('.property-note'),
-        cols = s.querySelector('.property-columns');
-      if (
-        cols &&
-        cols.getBoundingClientRect().bottom > (note || footer).getBoundingClientRect().top - 8
-      )
-        throw Error(
-          `Το κείμενο στη σελίδα ${i + 1} είναι πολύ μεγάλο. Συντομεύστε την περιγραφή, τα χαρακτηριστικά ή την υποσημείωση.`
-        );
+      if ([...s.querySelectorAll('[data-fit]')].some(overflows)) {
+        throw Error(`Το κείμενο στη σελίδα ${i + 1} ξεπερνά τον διαθέσιμο χώρο.`);
+      }
       const h = s.querySelector('.slide-header h2'),
         content = s.querySelector('.metrics,.gallery,.comparison');
       if (
@@ -943,7 +951,7 @@ export default function App() {
         </div>
       )}
       <div ref={deckRef}>
-        <PrintDeck project={project} />
+        <PrintDeck project={project} pages={pages} />
       </div>
     </>
   );

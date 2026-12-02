@@ -172,3 +172,22 @@ test('unknown file versions and oversized property lists are rejected', () => {
     });
   });
 });
+
+test('detail continuations stay with their property before its photos', () => {
+  const project = testProject();
+  const property = project.properties[0];
+  const parts = [
+    { description: 'Πρώτο μέρος', features: ['Βεράντα'] },
+    { description: 'Δεύτερο μέρος', features: [] }
+  ];
+  const pages = buildPages(project, new Map([[property, parts]]));
+  assert.deepEqual(pages.map(page => page.type), [
+    'cover', 'comparison', 'property', 'property', 'photos', 'closing'
+  ]);
+  assert.deepEqual(pages.slice(2, 4).map(page => ({
+    description: page.description, features: page.features
+  })), parts);
+  assert.deepEqual(pages.slice(2, 4).map(page => [page.index, page.detailPage, page.detailPageCount]), [
+    [0, 1, 2], [0, 2, 2]
+  ]);
+});

@@ -134,7 +134,7 @@ export function automaticCoverSummary(properties) {
     ? `${priceRange} · ${Math.min(...sizes)} – ${Math.max(...sizes)} τ.μ.`
     : priceRange;
 }
-export function buildPages(project) {
+export function buildPages(project, textPages = new Map()) {
   const ps = project.properties.filter(p => p.included);
   const perPage = photosPerPage(project.presentation.photosPerPage);
   const pages = [{ type: 'cover' }];
@@ -142,7 +142,13 @@ export function buildPages(project) {
     for (let i = 0; i < ps.length; i += 8)
       pages.push({ type: 'comparison', items: ps.slice(i, i + 8), offset: i });
   ps.forEach((p, i) => {
-    pages.push({ type: 'property', property: p, index: i });
+    const parts = textPages.get(p) ?? [p];
+    parts.forEach(({ description, features }, part) => {
+      pages.push({
+        type: 'property', property: p, index: i, description, features,
+        detailPage: part + 1, detailPageCount: parts.length
+      });
+    });
     for (let offset = 0; offset < p.photos.length; offset += perPage)
       pages.push({
         type: 'photos',
@@ -156,11 +162,15 @@ export function buildPages(project) {
   if (project.presentation.closing) pages.push({ type: 'closing' });
   return pages;
 }
-export const pageLabel = p =>
-  ({ cover: 'Εξώφυλλο', comparison: 'Σύγκριση', closing: 'Επικοινωνία' })[
-    p.type
-  ] ||
-  `${String(p.index + 1).padStart(2, '0')} · ${p.type === 'photos' ? 'Φωτογραφίες' + (p.photoPageCount > 1 ? ' ' + p.photoPage + '/' + p.photoPageCount : '') : 'Χαρακτηριστικά'}`;
+export function pageLabel(page) {
+  const name = { cover: 'Εξώφυλλο', comparison: 'Σύγκριση', closing: 'Επικοινωνία' }[page.type];
+  if (name) return name;
+  const photos = page.type === 'photos';
+  const part = photos ? page.photoPage : page.detailPage;
+  const count = photos ? page.photoPageCount : page.detailPageCount;
+  const number = String(page.index + 1).padStart(2, '0');
+  return `${number} · ${photos ? 'Φωτογραφίες' : 'Χαρακτηριστικά'}${count > 1 ? ` ${part}/${count}` : ''}`;
+}
 export const createEmptyProject = () => ({
   format: 'leaf-presentation',
   version: 1,
